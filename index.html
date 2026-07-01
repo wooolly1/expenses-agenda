@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أجندة مصاريفي · تتبّع المصاريف الشهرية</title>
+
+  <!-- أيقونة الشاشة الرئيسية (Home Screen) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#2f8fed" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="مصاريفي" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">💙</span>
+        <div>
+          <h1>أجندة مصاريفي</h1>
+          <p class="tag">تتبّعي فلوسك بكل سهولة</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="currency" class="currency" title="العملة">
+          <option value="ر.س">ر.س</option>
+          <option value="د.إ">د.إ</option>
+          <option value="د.ك">د.ك</option>
+          <option value="ج.م">ج.م</option>
+          <option value="$">$</option>
+          <option value="€">€</option>
+        </select>
+        <button id="excelBtn" class="btn ghost" title="تصدير كل البيانات إلى ملف اكسل">📊 اكسل</button>
+        <button id="backupBtn" class="btn ghost" title="حفظ نسخة احتياطية من كل بياناتك">💾 نسخة</button>
+        <button id="restoreBtn" class="btn ghost" title="استرجاع البيانات من نسخة احتياطية">📥 استرجاع</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <p class="save-note">✅ بياناتك محفوظة تلقائيًا في هذه الصفحة على جهازك. للاحتفاظ بنسخة أو نقلها لجهاز ثاني استخدمي «💾 نسخة».</p>
+
+    <!-- التنقّل بين الشهور -->
+    <section class="month-nav">
+      <button id="prevMonth" class="nav-btn" title="الشهر السابق">‹</button>
+      <div class="month-center">
+        <strong id="monthLabel">—</strong>
+        <button id="todayBtn" class="btn-link">اليوم</button>
+      </div>
+      <button id="nextMonth" class="nav-btn" title="الشهر التالي">›</button>
+    </section>
+
+    <!-- بطاقات سريعة -->
+    <section class="stats">
+      <div class="stat income">
+        <span class="lbl">💵 الدخل</span>
+        <div class="val" id="statIncome">0</div>
+      </div>
+      <div class="stat spent">
+        <span class="lbl">🧾 المصروف</span>
+        <div class="val" id="statSpent">0</div>
+      </div>
+      <div class="stat fixed">
+        <span class="lbl">🔁 ثابتة</span>
+        <div class="val" id="statFixed">0</div>
+      </div>
+      <div class="stat save">
+        <span class="lbl">🏦 ادّخرت</span>
+        <div class="val" id="statSaved">0</div>
+      </div>
+    </section>
+
+    <!-- بطاقة الميزانية -->
+    <section class="card budget-card">
+      <div class="budget-head">
+        <div class="inline-inputs">
+          <div class="mini-field">
+            <label>🎯 ميزانية هذا الشهر</label>
+            <div class="input-row">
+              <input type="number" id="monthlyBudget" placeholder="0" min="0" inputmode="decimal" />
+              <button id="saveBudget" class="btn primary">حفظ</button>
+            </div>
+          </div>
+          <div class="mini-field">
+            <label>💵 دخل هذا الشهر</label>
+            <div class="input-row">
+              <strong id="incomeDisplay" style="font-size:18px;font-weight:800;color:var(--green);">0</strong>
+            </div>
+          </div>
+        </div>
+        <div class="remaining">
+          <span class="muted">الباقي لك</span>
+          <strong id="remaining" class="remaining-amount">0</strong>
+        </div>
+      </div>
+
+      <div class="progress">
+        <div class="progress-bar" id="monthProgress"></div>
+      </div>
+      <div class="progress-meta">
+        <span>صُرف: <b id="spentTotal">0</b></span>
+        <span><b id="spentPct">0%</b> من الميزانية</span>
+      </div>
+    </section>
+
+    <!-- الدخل -->
+    <section class="card">
+      <h2>💵 سجّلي دخلك</h2>
+      <form id="incomeForm" class="expense-form">
+        <div class="field">
+          <label>المبلغ</label>
+          <input type="number" id="incAmount" placeholder="0" min="0" step="any" inputmode="decimal" required />
+        </div>
+        <div class="field">
+          <label>من وين؟ (المصدر)</label>
+          <select id="incSource">
+            <option value="💼 راتب">💼 راتب</option>
+            <option value="💸 مكافأة">💸 مكافأة</option>
+            <option value="🔁 تحويل">🔁 تحويل</option>
+            <option value="🛍️ بيع">🛍️ بيع</option>
+            <option value="📈 استثمار">📈 استثمار</option>
+            <option value="💻 عمل حر">💻 عمل حر</option>
+            <option value="🎁 هدية">🎁 هدية</option>
+            <option value="🏷️ استرجاع">🏷️ استرجاع</option>
+            <option value="✏️ مصدر آخر">✏️ مصدر آخر (اكتبيه)</option>
+          </select>
+        </div>
+        <div class="field grow" id="incCustomWrap" style="display:none;">
+          <label>اسم المصدر</label>
+          <input type="text" id="incCustomSource" placeholder="مثال: إيجار شقة، أرباح متجري…" />
+        </div>
+        <div class="field">
+          <label>التاريخ</label>
+          <input type="date" id="incDate" required />
+        </div>
+        <div class="field grow">
+          <label>ملاحظة (اختياري)</label>
+          <input type="text" id="incNote" placeholder="مثال: راتب شهر يونيو" />
+        </div>
+        <button type="submit" class="btn primary add-btn">+ إضافة</button>
+      </form>
+    </section>
+
+    <div class="two-col">
+      <!-- من وين جاك الدخل -->
+      <section class="card">
+        <h2>💰 من وين جاك دخلك؟</h2>
+        <div id="incTopSource"></div>
+        <div id="incBreakdown" class="breakdown"></div>
+      </section>
+
+      <!-- سجل الدخل -->
+      <section class="card">
+        <div class="section-head">
+          <h2>🧾 دخلك</h2>
+          <span class="muted small" id="incCount">0</span>
+        </div>
+        <ul id="incList" class="tx-list"></ul>
+      </section>
+    </div>
+
+    <!-- هدف الادخار -->
+    <section class="card">
+      <div class="section-head">
+        <h2>🏦 هدف الادخار</h2>
+        <div class="input-row">
+          <input type="number" id="savingsGoal" placeholder="مثال: 1000" min="0" inputmode="decimal"
+                 style="width:140px;background:var(--card-2);border:1.5px solid var(--line);color:var(--text);border-radius:12px;padding:8px 12px;font-family:inherit;font-weight:700;" />
+          <button id="saveGoal" class="btn ghost">حفظ الهدف</button>
+        </div>
+      </div>
+      <div class="goal-bar"><div class="goal-fill" id="goalFill"></div></div>
+      <div class="goal-msg" id="goalMsg">حدّدي هدف ادخار لهذا الشهر 💕</div>
+    </section>
+
+    <!-- الأسابيع -->
+    <section class="card">
+      <div class="section-head">
+        <h2>📅 ميزانية الأسابيع</h2>
+        <span class="muted small" id="weeklyCap">—</span>
+      </div>
+      <div id="weeksGrid" class="weeks-grid"></div>
+    </section>
+
+    <!-- إضافة مصروف -->
+    <section class="card">
+      <h2>✏️ سجّلي مصروف</h2>
+      <form id="expenseForm" class="expense-form">
+        <div class="field">
+          <label>المبلغ</label>
+          <input type="number" id="expAmount" placeholder="0" min="0" step="any" inputmode="decimal" required />
+        </div>
+        <div class="field">
+          <label>الفئة</label>
+          <select id="expCategory">
+            <option value="🍔 أكل">🍔 أكل</option>
+            <option value="🚗 مواصلات">🚗 مواصلات</option>
+            <option value="🛒 تسوق">🛒 تسوق</option>
+            <option value="🏠 فواتير">🏠 فواتير</option>
+            <option value="☕ كافيهات">☕ كافيهات</option>
+            <option value="💊 صحة">💊 صحة</option>
+            <option value="🎮 ترفيه">🎮 ترفيه</option>
+            <option value="💄 جمال">💄 جمال</option>
+            <option value="🎁 هدايا">🎁 هدايا</option>
+            <option value="📦 أخرى">📦 أخرى</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>التاريخ</label>
+          <input type="date" id="expDate" required />
+        </div>
+        <div class="field grow">
+          <label>ملاحظة (اختياري)</label>
+          <input type="text" id="expNote" placeholder="مثال: غداء مع الأصحاب" />
+        </div>
+        <button type="submit" class="btn primary add-btn">+ إضافة</button>
+      </form>
+    </section>
+
+    <!-- المصاريف المتكررة -->
+    <section class="card">
+      <div class="section-head">
+        <h2>🔁 مصاريف متكررة (ثابتة)</h2>
+        <span class="muted small" id="recTotal"></span>
+      </div>
+      <p class="save-note" style="margin-bottom:14px;">هذي المصاريف الثابتة ما تدخل في «المصروف» ولا الميزانية فوق — محسوبة لحالها.</p>
+      <form id="recurringForm" class="expense-form">
+        <div class="field">
+          <label>المبلغ</label>
+          <input type="number" id="recAmount" placeholder="0" min="0" step="any" inputmode="decimal" required />
+        </div>
+        <div class="field">
+          <label>الفئة</label>
+          <select id="recCategory">
+            <option value="🏠 فواتير">🏠 فواتير</option>
+            <option value="🎮 ترفيه">🎮 ترفيه</option>
+            <option value="🚗 مواصلات">🚗 مواصلات</option>
+            <option value="💊 صحة">💊 صحة</option>
+            <option value="🛒 تسوق">🛒 تسوق</option>
+            <option value="📦 أخرى">📦 أخرى</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>يوم الخصم</label>
+          <input type="number" id="recDay" placeholder="1" min="1" max="31" value="1" required />
+        </div>
+        <div class="field grow">
+          <label>الاسم (اختياري)</label>
+          <input type="text" id="recNote" placeholder="مثال: اشتراك نتفلكس" />
+        </div>
+        <button type="submit" class="btn primary add-btn">+ إضافة</button>
+      </form>
+      <ul id="recList" class="tx-list" style="margin-top:14px;"></ul>
+    </section>
+
+    <!-- صناديق الادخار / الاحتياطي -->
+    <section class="card">
+      <div class="section-head">
+        <h2>🫙 صناديق الادخار</h2>
+        <span class="muted small" id="potsTotal">—</span>
+      </div>
+      <form id="potForm" class="expense-form">
+        <div class="field">
+          <label>الأيقونة</label>
+          <select id="potEmoji">
+            <option value="🛟">🛟 احتياطي</option>
+            <option value="🚗">🚗 سيارة</option>
+            <option value="✈️">✈️ سفر</option>
+            <option value="🏠">🏠 بيت</option>
+            <option value="🎓">🎓 تعليم</option>
+            <option value="📱">📱 جوال</option>
+            <option value="🎁">🎁 مناسبات</option>
+            <option value="💍">💍 ادخار كبير</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label>اسم الصندوق</label>
+          <input type="text" id="potName" placeholder="مثال: تأمين السيارة" required />
+        </div>
+        <div class="field">
+          <label>الهدف (اختياري)</label>
+          <input type="number" id="potTarget" placeholder="0" min="0" inputmode="decimal" />
+        </div>
+        <button type="submit" class="btn primary add-btn">+ صندوق</button>
+      </form>
+      <div id="potsGrid" class="weeks-grid" style="margin-top:14px;"></div>
+    </section>
+
+    <div class="two-col">
+      <!-- وين راحت الفلوس -->
+      <section class="card">
+        <h2>🔍 وين راحت فلوسك؟</h2>
+        <div id="topCat"></div>
+        <div id="breakdown" class="breakdown"></div>
+      </section>
+
+      <!-- سجل المصاريف -->
+      <section class="card">
+        <div class="section-head">
+          <h2>🧾 مصاريفك</h2>
+          <span class="muted small" id="txCount">0</span>
+        </div>
+        <ul id="txList" class="tx-list"></ul>
+      </section>
+    </div>
+
+    <footer class="foot">بياناتك محفوظة على جهازك فقط 💙 أجندة مصاريفي</footer>
+  </div>
+
+  <!-- نافذة داخلية (بديلة عن prompt/confirm المحجوبة في آيفون) -->
+  <div id="modal" class="modal-overlay" hidden>
+    <div class="modal">
+      <h3 id="modalTitle">—</h3>
+      <p id="modalSub" class="modal-sub"></p>
+      <input type="number" id="modalInput" inputmode="decimal" step="any" min="0" />
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn ghost" type="button">إلغاء</button>
+        <button id="modalOk" class="btn primary" type="button">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
